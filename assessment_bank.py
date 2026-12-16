@@ -200,7 +200,7 @@ INITIAL_QUESTIONS = (
         "chapter_position": 2,
         "question_type": "numeric",
         "difficulty": "advanced",
-        "prompt": "Запишите десятичное число 255 в шестнадцатеричной системе.",
+        "prompt": "Каково десятичное значение шестнадцатеричного числа FF?",
         "options": [],
         "correct_answer": 255,
         "explanation": "255₁₀ = 15×16 + 15, поэтому запись — FF₁₆.",
@@ -283,6 +283,21 @@ def seed_assessment_questions(database, course_id):
         "SELECT bank_version FROM assessment_bank_seed_state WHERE course_id = ?",
         (course_id,),
     ).fetchone()
+    # The original prompt expected letters in a numeric field. Leave edited
+    # questions and snapshots of attempts that are already underway untouched.
+    database.execute(
+        """
+        UPDATE assessment_questions SET prompt = ?
+        WHERE course_id = ? AND question_type = 'numeric' AND prompt = ?
+            AND correct_answer = '255' AND explanation = ?
+        """,
+        (
+            "Каково десятичное значение шестнадцатеричного числа FF?",
+            course_id,
+            "Запишите десятичное число 255 в шестнадцатеричной системе.",
+            "255₁₀ = 15×16 + 15, поэтому запись — FF₁₆.",
+        ),
+    )
     if already_seeded and already_seeded["bank_version"] >= 2:
         return
     existing_questions = database.execute(

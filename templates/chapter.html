@@ -1,4 +1,6 @@
-{% from "_navigation.html" import header_navigation, side_navigation %}
+{% from "_hints.html" import lab_hint %}
+{% from "_reading.html" import material, self_check %}
+{% from "_navigation.html" import site_header, icon %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -8,24 +10,11 @@
     <meta name="description" content="{% if chapter %}Раздел {{ chapter.position }}: {{ chapter.title }}{% else %}Раздел курса не найден{% endif %}">
     <title>{% if chapter %}{{ chapter.title }} — Мой курс{% else %}Раздел не найден — Мой курс{% endif %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='platform.css') }}">
+    <link rel="icon" href="/static/mark.svg">
 </head>
 <body class="app-layout">
-    <header class="site-header">
-        <a class="brand" href="{{ url_for('home') }}" aria-label="На главную">
-            <span class="brand-mark" aria-hidden="true">Σ</span>
-            <span>Учебный навигатор</span>
-        </a>
-        {{ header_navigation("learning", current_user) }}
-        <div class="header-account">
-            {% if current_user %}
-                <span class="header-user">{{ current_user.email }}</span>
-                <button class="header-auth" type="button" data-auth-logout>Выйти</button>
-            {% else %}
-                <a class="header-auth" href="{{ url_for('home', login='1') }}">Войти</a>
-            {% endif %}
-        </div>
-    </header>
-    {{ side_navigation("learning", current_user) }}
+    {{ site_header("learning", current_user) }}
 
     <main class="lesson-main">
         <a class="lesson-back" href="{{ url_for('course_overview', slug=course.slug) if current_user else url_for('home') }}">
@@ -44,7 +33,7 @@
                 <p class="eyebrow">Нужен вход в аккаунт</p>
                 <h1>{{ chapter.title }}</h1>
                 <p>Войдите, чтобы открыть раздел и сохранять прогресс обучения.</p>
-                <a class="primary-link" href="{{ url_for('home') }}">Перейти ко входу <span aria-hidden="true">→</span></a>
+                <a class="primary-link" href="/?login=1">Перейти ко входу <span aria-hidden="true">→</span></a>
             </section>
         {% elif access_state == "locked" %}
             <section class="lesson-card lesson-message">
@@ -66,17 +55,18 @@
                 <div class="lesson-content">
                     <p class="lesson-content-label">УЧЕБНЫЙ МАТЕРИАЛ</p>
                     {% if chapter.content %}
-                        <div class="lesson-material">
-                            {% for block in chapter.content.split('\n\n') %}
-                                {% if block.startswith('## ') %}
-                                    <h2>{{ block[3:] }}</h2>
-                                {% elif block.startswith('### ') %}
-                                    <h3>{{ block[4:] }}</h3>
-                                {% else %}
-                                    <p>{{ block }}</p>
-                                {% endif %}
-                            {% endfor %}
-                        </div>
+                        {% if course.slug == 'digital-circuits' and chapter.position in practice %}
+                            <div class="reader-jumps">
+                                <a href="#practice">К заданиям {{ icon('arrow',16) }}</a>
+                                <a href="#lab">К лабораторной {{ icon('flask',16) }}</a>
+                                <a href="/simulator">{{ icon('cpu',17) }} Симулятор процессора</a>
+                            </div>
+                        {% endif %}
+                        {{ material(chapter.content|blocks) }}
+                        {% if course.slug == 'digital-circuits' and chapter.position in practice %}
+                            {{ self_check(chapter.position) }}
+                            <script defer src="/static/practice.js"></script>
+                        {% endif %}
                     {% else %}
                         <p>Учебный материал для этого раздела будет добавлен отдельно.</p>
                     {% endif %}
@@ -103,6 +93,7 @@
                     </section>
                 {% endif %}
 
+                <div id="lab"></div>
                 {% if byte_exercise_target %}
                     <section
                         class="byte-exercise"
@@ -121,6 +112,7 @@
                                 Контроллер ждёт код {{ byte_exercise_target }}. Переключайте разряды,
                                 чтобы собрать байт, и отправьте результат на проверку.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="byte-bits" role="group" aria-label="Восемь битов байта от старшего к младшему">
                                 {% for weight in [128, 64, 32, 16, 8, 4, 2, 1] %}
                                     <button
@@ -180,6 +172,7 @@
                                 восьмеричный код. Разделите число на 8 три раза, заполните частное
                                 и остаток для каждого шага, затем отправьте маршрут на проверку.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="octal-steps" role="group" aria-label="Три деления на восемь">
                                 {% for step in range(1, 4) %}
                                     <fieldset class="octal-step" data-octal-step="{{ step }}">
@@ -246,6 +239,7 @@
                                 включены оба или ни одного. Переключайте A и B, стройте схему и
                                 сверяйтесь со всеми строками таблицы.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="logic-simulator">
                                 <div class="logic-switches" role="group" aria-label="Тестовые входы схемы">
                                     <button type="button" data-logic-input="a" aria-pressed="false">
@@ -352,12 +346,8 @@
                                 <button class="primary-link" type="button" data-logic-submit>
                                     Проверить все комбинации <span aria-hidden="true">→</span>
                                 </button>
-                                <button class="logic-hint-button" type="button" data-logic-hint hidden>
-                                    Показать подсказку
-                                </button>
                                 <p data-logic-status aria-live="polite" role="status"></p>
                             </div>
-                            <p class="logic-hint-text" data-logic-hint-text aria-live="polite" hidden></p>
                         {% endif %}
                     </section>
                 {% endif %}
@@ -383,6 +373,7 @@
                                 соберите схему ИЛИ из трёх NAND. Проверяйте каждый набор входов —
                                 таблица покажет, совпал ли выход.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="gate-lab-inputs" role="group" aria-label="Переключатели схемы">
                                 <button type="button" data-gate-input="a" aria-pressed="false">
                                     Вход A <strong data-gate-input-value="a">0</strong>
@@ -507,12 +498,8 @@
                                 <button class="primary-link" type="button" data-gate-check>
                                     Проверить схему <span aria-hidden="true">→</span>
                                 </button>
-                                <button class="logic-hint-button" type="button" data-gate-hint>
-                                    Подсказка
-                                </button>
                                 <p data-gate-status aria-live="polite" role="status"></p>
                             </div>
-                            <p class="gate-lab-hint" data-gate-hint-text aria-live="polite" hidden></p>
                         {% endif %}
                     </section>
                 {% endif %}
@@ -537,6 +524,7 @@
                                 При S = 0 на выход должен проходить D₀, при S = 1 — D₁.
                                 Настройте провода и проверьте все восемь сочетаний входов.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="mux-lab-inputs" role="group" aria-label="Входные сигналы мультиплексора">
                                 <button type="button" data-mux-input="d0" aria-pressed="false">
                                     Данные D₀ <strong data-mux-input-value="d0">0</strong>
@@ -664,12 +652,8 @@
                                 <button class="primary-link" type="button" data-mux-check>
                                     Проверить маршрутизатор <span aria-hidden="true">→</span>
                                 </button>
-                                <button class="logic-hint-button" type="button" data-mux-hint>
-                                    Подсказка
-                                </button>
                                 <p data-mux-status aria-live="polite" role="status"></p>
                             </div>
-                            <p class="mux-lab-hint" data-mux-hint-text aria-live="polite" hidden></p>
                         {% endif %}
                     </section>
                 {% endif %}
@@ -694,6 +678,7 @@
                                 затем нажимайте CLK, чтобы создать положительный фронт. Между фронтами
                                 измените D при CLK = 1 и проверьте, что сохранённый Q не меняется.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="trigger-lab-target" aria-label="Целевая последовательность">
                                 <span>Три положительных фронта должны сохранить:</span>
                                 {% for value in trigger_lab_target %}
@@ -743,15 +728,11 @@
                                 <button class="primary-link" type="button" data-trigger-check>
                                     Проверить последовательность <span aria-hidden="true">→</span>
                                 </button>
-                                <button class="logic-hint-button" type="button" data-trigger-hint>
-                                    Подсказка
-                                </button>
                                 <button class="secondary-link" type="button" data-trigger-reset>
                                     Сбросить
                                 </button>
                                 <p data-trigger-status aria-live="polite" role="status"></p>
                             </div>
-                            <p class="trigger-lab-hint" data-trigger-hint-text aria-live="polite" hidden></p>
                         {% endif %}
                     </section>
                 {% endif %}
@@ -778,6 +759,7 @@
                                 регистр сохранит новый бит и передвинет остальные. Счётчик отмечает
                                 импульсы от 0 до 5 и затем начинает цикл заново.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="register-counter-controls" role="group" aria-label="Управление передачей пакета">
                                 <button type="button" data-register-input aria-pressed="false">
                                     Последовательный вход D <strong data-register-data>0</strong>
@@ -866,6 +848,7 @@
                                 выключите и снова включите питание. Проверьте, какие данные переживут
                                 перезапуск.
                             </p>
+                            {{ lab_hint(chapter.position) }}
                             <div class="memory-lab-power" role="group" aria-label="Питание памяти">
                                 <span data-memory-power-state="on">Питание включено</span>
                                 <button type="button" data-memory-power aria-pressed="true">
@@ -1000,8 +983,8 @@
     </main>
 
     <footer class="site-footer">
-        <span>Схемотехника цифровых систем</span>
-        <span>Учебное пособие <span aria-hidden="true">·</span> Учитесь видеть логику</span>
+        <span>Схемотехника вычислительных систем</span>
+        <span>Учебное пособие <span aria-hidden="true">·</span> СхемаLab</span>
     </footer>
     <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
     {% if access_state == "available" and not completed %}

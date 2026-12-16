@@ -8,18 +8,10 @@ if (triggerLab) {
     const controls = Array.from(triggerLab.querySelectorAll("[data-trigger-input]"));
     const checkButton = triggerLab.querySelector("[data-trigger-check]");
     const resetButton = triggerLab.querySelector("[data-trigger-reset]");
-    const hintButton = triggerLab.querySelector("[data-trigger-hint]");
-    const hintText = triggerLab.querySelector("[data-trigger-hint-text]");
     const status = triggerLab.querySelector("[data-trigger-status]");
     const timeline = triggerLab.querySelector("[data-trigger-timeline]");
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.content : "";
-    const hints = [
-        "Установите D = 1, затем поднимите CLK с 0 до 1. Именно переход 0 → 1 является положительным фронтом.",
-        "Когда CLK = 1 и Q = 1, измените D на 0: Q должен остаться равным 1. Затем опустите CLK и поднимите его снова, чтобы сохранить 0.",
-        "Повторите фронт с D = 1, чтобы получить третье состояние Q = 1. В итоге после фронтов должно быть 1 → 0 → 1.",
-    ];
-    let hintsShown = 0;
 
     function setStatus(message, result = "") {
         status.textContent = message;
@@ -101,17 +93,6 @@ if (triggerLab) {
         updateView();
     });
 
-    hintButton.addEventListener("click", () => {
-        hintText.textContent = hints[hintsShown];
-        hintText.hidden = false;
-        hintsShown += 1;
-        if (hintsShown === hints.length) {
-            hintButton.hidden = true;
-        } else {
-            hintButton.textContent = "Следующая подсказка";
-        }
-    });
-
     checkButton.addEventListener("click", async () => {
         checkButton.disabled = true;
         setStatus("Проверяем фронты и сохранение состояния…");
@@ -134,7 +115,6 @@ if (triggerLab) {
 
             if (response.status === 422) {
                 setStatus(result.message, "error");
-                hintButton.hidden = false;
                 return;
             }
             if (!response.ok) {

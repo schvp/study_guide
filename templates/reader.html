@@ -1,0 +1,67 @@
+{% from "_navigation.html" import site_header, icon %}
+{% from "_reading.html" import material, self_check %}
+{% set number = chapter.position %}
+{% set parts = chapter.content|blocks %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ chapter.title }} — СхемаLab</title>
+    <link rel="icon" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/platform.css">
+    <script defer src="/static/auth.js"></script>
+    <script defer src="/static/practice.js"></script>
+</head>
+<body>
+    {{ site_header('learning',current_user) }}
+    <main class="reader">
+        <aside class="guide-nav">
+            <a class="lesson-back" href="{{ '/#my-course' if current_user else '/#contents' }}">← Программа курса</a>
+            <nav aria-label="Содержание главы">
+                <p class="eyebrow">В этой главе</p>
+                {% for kind, title in parts %}
+                    {% if kind == 'heading' %}<a href="#topic-{{ loop.index }}">{{ title }}</a>{% endif %}
+                {% endfor %}
+                <a href="#practice">{{ icon('bolt',16) }} Проверка знаний</a>
+                <a href="/guide.pdf" download>{{ icon('download',16) }} Скачать PDF</a>
+            </nav>
+        </aside>
+        <article class="reader-sheet">
+            <header>
+                <div class="eyebrow">Глава {{ '%02d'|format(number) }} из {{ handbook|length }} · Открытое пособие</div>
+                <h1>{{ chapter.title }}</h1>
+                <p>{{ chapter.description }}</p>
+                <div class="reader-jumps">
+                    <a href="#practice">К заданиям {{ icon('arrow',16) }}</a>
+                    <a href="/simulator">{{ icon('cpu',17) }} Симулятор процессора</a>
+                </div>
+            </header>
+            {{ material(parts) }}
+            {% if number == 4 %}
+                {% include "_gate.html" %}
+                <script defer src="/static/gate.js"></script>
+            {% endif %}
+            {% if number >= 5 %}
+                <a class="sim-promo" href="/simulator">{{ icon('cpu',32) }} <span><strong>Попробуйте на процессоре</strong><small>Пошаговое выполнение, флаги и память</small></span>{{ icon('arrow') }}</a>
+            {% endif %}
+            {{ self_check(number) }}
+            <details class="guide-links">
+                <summary>Литература и дополнительные материалы</summary>
+                {% for name, url in sources %}<a href="{{ url }}">{{ name }}</a>{% endfor %}
+                <a href="/library?chapter={{ number }}">Библиотека по теме главы</a>
+            </details>
+            <div class="reader-next">
+                <a class="secondary-link" href="/laboratory">Лабораторные с зачётом</a>
+                {% if number+1 in handbook %}
+                    <a class="action action-accent" href="/guide/{{ number+1 }}">Следующая глава {{ icon('arrow') }}</a>
+                {% else %}
+                    <a class="action action-accent" href="/exam">Итоговый тест {{ icon('arrow') }}</a>
+                {% endif %}
+            </div>
+        </article>
+    </main>
+</body>
+</html>

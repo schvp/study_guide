@@ -4,16 +4,9 @@ if (muxLab) {
     const inputValues = { d0: 0, d1: 0, s: 0 };
     const rows = Array.from(muxLab.querySelectorAll("[data-mux-row]"));
     const checkButton = muxLab.querySelector("[data-mux-check]");
-    const hintButton = muxLab.querySelector("[data-mux-hint]");
-    const hintText = muxLab.querySelector("[data-mux-hint-text]");
     const status = muxLab.querySelector("[data-mux-status]");
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.content : "";
-    const hints = [
-        "Сначала получите ¬S инвертором. Для ветви D₀ используйте D₀ И ¬S, а для ветви D₁ — S И D₁.",
-        "Объедините выходы двух ветвей через ИЛИ: Y = (¬S ∧ D₀) ∨ (S ∧ D₁). Тогда при S = 0 останется D₀, а при S = 1 — D₁.",
-    ];
-    let hintsShown = 0;
 
     function readCircuit() {
         const circuit = {};
@@ -93,17 +86,6 @@ if (muxLab) {
         });
     });
 
-    hintButton.addEventListener("click", () => {
-        hintText.textContent = hints[hintsShown];
-        hintText.hidden = false;
-        hintsShown += 1;
-        if (hintsShown === hints.length) {
-            hintButton.hidden = true;
-        } else {
-            hintButton.textContent = "Следующая подсказка";
-        }
-    });
-
     checkButton.addEventListener("click", async () => {
         checkButton.disabled = true;
         status.textContent = "Проверяем все восемь комбинаций…";
@@ -141,7 +123,6 @@ if (muxLab) {
                     .join(", ");
                 status.textContent = `${result.message} Проверьте D₀D₁S: ${combinations}.`;
                 status.dataset.state = "error";
-                hintButton.hidden = false;
                 return;
             }
             if (!response.ok) {

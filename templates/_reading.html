@@ -1,0 +1,56 @@
+{% from "_hints.html" import hint %}
+{% macro material(parts) %}
+<div class="lesson-material">
+    {% for kind, value in parts %}
+        {% if kind == 'heading' %}
+            <h2 id="topic-{{ loop.index }}">{{ value }}</h2>
+        {% elif kind == 'subheading' %}
+            <h3>{{ value }}</h3>
+        {% elif kind == 'solution' %}
+            <details class="solution"><summary>{{ "Показать ответы" if value.startswith("Ответы") else "Разобрать решение" }}</summary><p>{{ value.split(': ',1)[1] }}</p></details>
+        {% elif kind == 'formula' %}
+            <p class="equation">{{ value }}</p>
+        {% elif kind == 'table' %}
+            <div class="table-wrap">
+                <table class="guide-table">
+                    <thead><tr>{% for cell in value[0] %}<th scope="col">{{ cell }}</th>{% endfor %}</tr></thead>
+                    <tbody>{% for row in value[1:] %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        {% else %}
+            <p>{{ value }}</p>
+        {% endif %}
+    {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro self_check(number) %}
+<section class="self-check" id="practice" aria-label="Практика по теме">
+    <p class="eyebrow">Практика · Глава {{ '%02d'|format(number) }}</p>
+    <h2>Проверка знаний</h2>
+    <p>Решите три задания. Если ошибётесь, можно повторить только сложные вопросы.</p>
+    <form data-self-check>
+        {% for task in practice[number] %}
+            {% set idx = loop.index %}
+            <fieldset data-answer="{{ task.answer }}">
+                <legend>{{ idx }}. {{ task.prompt }}</legend>
+                {% if task.options %}
+                    {% for option in task.options %}
+                        <label><input required type="radio" name="answer-{{ idx }}" value="{{ option }}"> {{ option }}</label>
+                    {% endfor %}
+                {% else %}
+                    <input type="number" step="1" name="answer-{{ idx }}" placeholder="Введите число" aria-label="Ответ на задание {{ idx }}" required>
+                {% endif %}
+                {{ hint('Ответ — ' ~ task.answer, task.solution, task.hint) }}
+                <p class="feedback" hidden><strong></strong> {{ task.solution }}</p>
+            </fieldset>
+        {% endfor %}
+        <div class="check-actions">
+            <button type="submit" class="action action-accent">Проверить ответы</button>
+            <button type="button" class="action again" hidden>Повторить</button>
+            <strong role="status" tabindex="-1"></strong>
+        </div>
+    </form>
+    <a class="secondary-link" href="/testing#quiz-{{ number }}">Перейти к тестам курса →</a>
+</section>
+{% endmacro %}

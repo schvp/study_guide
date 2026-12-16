@@ -118,8 +118,7 @@ if (authCloseButton) {
     });
 }
 
-const logoutButton = document.querySelector("[data-auth-logout]");
-if (logoutButton) {
+for (const logoutButton of document.querySelectorAll("[data-auth-logout]")) {
     logoutButton.addEventListener("click", async () => {
         logoutButton.disabled = true;
         try {

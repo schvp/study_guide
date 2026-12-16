@@ -323,7 +323,7 @@ class AuthenticationTests(unittest.TestCase):
         self.assertIn(b'href="/courses"', page)
         self.assertIn(b'id="my-course"', page)
         self.assertIn("Мой курс".encode(), page)
-        self.assertIn("Схемотехника цифровых систем".encode(), page)
+        self.assertIn("Схемотехника вычислительных систем".encode(), page)
         self.assertIn("Содержание курса".encode(), page)
         self.assertEqual(page.count(b'class="chapter"'), 8)
         self.assertIn(b'data-chapter-search', page)
@@ -1854,7 +1854,7 @@ class AuthenticationTests(unittest.TestCase):
             self.assertIn("Управление контентом".encode(), response.data)
             self.assertIn("Создать курс".encode(), response.data)
             self.assertIn("Редактирование курсов".encode(), response.data)
-            self.assertIn("Схемотехника цифровых систем".encode(), response.data)
+            self.assertIn("Схемотехника вычислительных систем".encode(), response.data)
             self.assertIn(b'name="title"', response.data)
             self.assertIn(b'name="slug"', response.data)
             self.assertIn(b'action="/content-management/courses"', response.data)
@@ -2838,7 +2838,7 @@ class AuthenticationTests(unittest.TestCase):
             legacy_user,
             ("legacy@example.com", "legacy-hash", "student"),
         )
-        self.assertEqual(seeded_course, ("Схемотехника цифровых систем",))
+        self.assertEqual(seeded_course, ("Схемотехника вычислительных систем",))
         self.assertEqual(len(seeded_chapters), 8)
         self.assertEqual(seeded_chapters[0], (1, 1, "Введение в цифровую схемотехнику"))
         self.assertEqual(legacy_progress, (1, 1))

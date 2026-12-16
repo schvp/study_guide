@@ -1,0 +1,75 @@
+{% from "_navigation.html" import site_header, icon %}
+{% from "_hints.html" import hint %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Симулятор процессора — СхемаLab</title>
+    <link rel="icon" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/platform.css">
+    <script defer src="/static/auth.js"></script>
+    <script defer src="/static/cpu.js"></script>
+    <script defer src="/static/simulator.js"></script>
+</head>
+<body>
+    {{ site_header('laboratory', current_user) }}
+    <main class="sim-main">
+        <a class="lesson-back" href="/laboratory">← Лаборатория</a>
+        <h1>Симулятор процессора</h1>
+        <p>Один такт загружает команду, следующий выполняет её. Меняйте программу и наблюдайте, как четыре бита проходят через аккумулятор и память.</p>
+        <div class="sim-grid">
+            <section class="sim-panel editor">
+                <h2>Программа</h2>
+                <label for="scenario">Выберите опыт</label>
+                <select id="scenario">
+                    <option>Сложение с переносом</option>
+                    <option>Переполнение со знаком</option>
+                    <option>Запись и чтение</option>
+                    <option>Задача на XOR</option>
+                </select>
+                <p id="mission"></p>
+                {{ hint('', '', name='cpu') }}
+                <div class="instruction-labels"><span>PC</span><span>Команда</span><span>Данные</span><span>Код</span></div>
+                <div id="program"></div>
+                <div class="sim-controls">
+                    <button id="add">+ Команда</button>
+                    <button id="remove">− Команда</button>
+                </div>
+                <small>Данные указаны в десятичной системе, код команды в шестнадцатеричной. При правке процессор и память сбрасываются.</small>
+            </section>
+            <div class="sim-results">
+                <section class="sim-panel machine">
+                    <div class="machine-top">{{ icon('cpu',25) }} <h2>Процессор · 4 бита</h2><span id="tick"></span></div>
+                    <div class="registers">
+                        <div>Счётчик PC<strong id="pc"></strong></div>
+                        <div>Команда IR<strong id="ir"></strong></div>
+                        <div>Аккумулятор A<strong id="acc"></strong></div>
+                    </div>
+                    <p id="numbers"></p>
+                    <div class="flags">{% for flag, text in [('C','Перенос'),('V','Переполнение'),('N','Знак'),('Z','Ноль')] %}<span><b id="flag-{{ flag }}">{{ flag }}</b> {{ text }}</span>{% endfor %}</div>
+                    <p id="step-info" role="status"></p>
+                    <div class="sim-controls">
+                        <button id="step">Один такт {{ icon('arrow',17) }}</button>
+                        <button id="run">Запустить</button>
+                        <button id="reset">{{ icon('reset',16) }} Сбросить</button>
+                    </div>
+                </section>
+                <section class="sim-panel">
+                    <h2>Память данных</h2>
+                    <div class="ram">{% for address in range(16) %}<div><small>{{ address }}</small><strong>0000</strong></div>{% endfor %}</div>
+                    <p id="outcome" role="status"></p>
+                </section>
+                <details class="sim-panel"><summary>Журнал тактов</summary><ol id="log"></ol></details>
+            </div>
+        </div>
+        <div class="reader-jumps">
+            <a href="/guide/5">Сумматор и флаги</a>
+            <a href="/guide/7">Регистры и такты</a>
+            <a href="/guide/8">Разбор программы</a>
+        </div>
+    </main>
+</body>
+</html>

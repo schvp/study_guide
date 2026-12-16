@@ -4,16 +4,9 @@ if (gateLab) {
     const inputValues = { a: 0, b: 0 };
     const gateRows = Array.from(gateLab.querySelectorAll("[data-gate-row]"));
     const checkButton = gateLab.querySelector("[data-gate-check]");
-    const hintButton = gateLab.querySelector("[data-gate-hint]");
-    const hintText = gateLab.querySelector("[data-gate-hint-text]");
     const status = gateLab.querySelector("[data-gate-status]");
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const csrfToken = csrfMeta ? csrfMeta.content : "";
-    const hints = [
-        "В первом элементе подайте A на оба входа, а во втором — B на оба входа. NAND с одинаковыми входами работает как инвертор.",
-        "Каждый из первых двух NAND создаёт инверсный сигнал. Последний NAND объединяет их по закону де Моргана: ¬(¬A ∧ ¬B) = A ∨ B.",
-    ];
-    let hintsShown = 0;
 
     function readCircuit() {
         return {
@@ -109,17 +102,6 @@ if (gateLab) {
         });
     });
 
-    hintButton.addEventListener("click", () => {
-        hintText.textContent = hints[hintsShown];
-        hintText.hidden = false;
-        hintsShown += 1;
-        if (hintsShown === hints.length) {
-            hintButton.hidden = true;
-        } else {
-            hintButton.textContent = "Следующая подсказка";
-        }
-    });
-
     checkButton.addEventListener("click", async () => {
         checkButton.disabled = true;
         status.textContent = "Проверяем все четыре комбинации…";
@@ -155,7 +137,6 @@ if (gateLab) {
                     .join(", ");
                 status.textContent = `${result.message} Проверьте входы: ${combinations}.`;
                 status.dataset.state = "error";
-                hintButton.hidden = false;
                 return;
             }
             if (!response.ok) {

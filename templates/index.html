@@ -1,4 +1,4 @@
-{% from "_navigation.html" import header_navigation, side_navigation %}
+{% from "_navigation.html" import site_header, icon %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -9,30 +9,17 @@
     <title>{{ course.title }} — учебное пособие</title>
     <link rel="stylesheet"
           href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='platform.css') }}">
+    <link rel="icon" href="/static/mark.svg">
 </head>
 <body class="app-layout">
-    <header class="site-header">
-        <a class="brand" href="{{ url_for('home') }}" aria-label="На главную">
-            <span class="brand-mark" aria-hidden="true">Σ</span>
-            <span>Учебный навигатор</span>
-        </a>
-        {{ header_navigation("home", current_user) }}
-        <div class="header-account">
-            {% if current_user %}
-                <span class="header-user">{{ current_user.email }}</span>
-                <button class="header-auth" type="button" data-auth-logout>Выйти</button>
-            {% else %}
-            <button class="header-auth" type="button" data-auth-open>Войти</button>
-            {% endif %}
-        </div>
-    </header>
-    {{ side_navigation("home", current_user) }}
+    {{ site_header("home", current_user) }}
 
     {% if not current_user %}
     <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
         <div class="auth-card">
             <button class="auth-close" type="button" data-auth-close aria-label="Закрыть окно">×</button>
-            <p class="eyebrow">Учебный навигатор</p>
+            <p class="eyebrow">СхемаLab</p>
             <h2 id="auth-title">Рады вас видеть</h2>
             <p class="auth-intro">Войдите или создайте аккаунт, чтобы продолжить обучение.</p>
 
@@ -88,146 +75,81 @@
     </dialog>
     {% endif %}
 
-    <main>
-        <section class="hero" aria-labelledby="course-title">
-            <div class="hero-copy">
-                <p class="eyebrow"><span class="eyebrow-dot"></span> Интерактивное учебное пособие</p>
+    <main class="dashboard">
+        <section class="course-banner" aria-labelledby="course-title">
+            <img class="board" src="/static/processor.svg" alt="" fetchpriority="high">
+            <div class="banner-text">
+                <div class="banner-tag">{{ icon("book",17) }} Электронное учебное пособие</div>
                 <h1 id="course-title">{{ course.title }}</h1>
-                <p class="hero-description">{{ course.description }}</p>
-                <a class="primary-link" href="#contents">
-                    Исследовать содержание <span aria-hidden="true">↓</span>
-                </a>
-            </div>
-
-            <div class="circuit-card" aria-hidden="true">
-                <div class="circuit-label">DIGITAL SYSTEMS <span>01—{{ "%02d"|format(chapters|length) }}</span></div>
-                <div class="circuit-art">
-                    <span class="circuit-line line-one"></span>
-                    <span class="circuit-line line-two"></span>
-                    <span class="circuit-line line-three"></span>
-                    <span class="circuit-node node-one"></span>
-                    <span class="circuit-node node-two"></span>
-                    <span class="circuit-node node-three"></span>
-                    <span class="circuit-chip">∧<small>LOGIC</small></span>
+                <div class="banner-stats">
+                    <span>{{ icon("layers",18) }}{{ chapters|length }} глав</span>
+                    <span>{{ icon("flask",18) }}{{ handbook|length }} лабораторных</span>
+                    <span>{{ icon("test",18) }}{{ practice.values()|map('length')|sum }} задания</span>
                 </div>
-                <div class="circuit-footer"><span>ЛОГИКА</span><span>СИГНАЛ</span><span>СИСТЕМА</span></div>
-            </div>
-
-            <div class="hero-index" aria-hidden="true">01 <span>/</span> {{ "%02d"|format(chapters|length) }}</div>
-        </section>
-
-        <section class="overview" aria-labelledby="overview-title">
-            <div class="section-heading">
-                <p class="eyebrow">О дисциплине</p>
-                <h2 id="overview-title">От отдельных битов<br>к целым системам</h2>
-            </div>
-            <div class="overview-content">
-                <p class="overview-lead">
-                    Пособие знакомит с принципами построения цифровых устройств
-                    и помогает увидеть связь между математической логикой и
-                    аппаратной реализацией.
-                </p>
-                <div class="course-facts">
-                    <article class="fact">
-                        <span class="fact-number">01</span>
-                        <div>
-                            <h3>Основа</h3>
-                            <p>Системы счисления, кодирование и булева алгебра</p>
-                        </div>
-                    </article>
-                    <article class="fact">
-                        <span class="fact-number">02</span>
-                        <div>
-                            <h3>Устройства</h3>
-                            <p>Логические элементы и комбинационные схемы</p>
-                        </div>
-                    </article>
-                    <article class="fact">
-                        <span class="fact-number">03</span>
-                        <div>
-                            <h3>Память и состояние</h3>
-                            <p>Триггеры, регистры, счётчики и запоминающие устройства</p>
-                        </div>
-                    </article>
+                <div class="banner-actions">
+                    {% set start = url_for('course_chapter', chapter_id=resume.id) if current_user and resume else url_for('read_guide', number=1) %}
+                    <a class="action action-accent" href="{{ start }}">{% if completed_chapters and resume %}Продолжить обучение{% elif current_user and not resume %}Повторить курс{% else %}Начать обучение{% endif %} {{ icon('arrow') }}</a>
+                    <a class="action action-glass" href="/guide.pdf" download>{{ icon('download',18) }} Скачать PDF</a>
                 </div>
             </div>
         </section>
 
-        <section class="contents{% if current_user %} my-course{% endif %}" id="{% if current_user %}my-course{% else %}contents{% endif %}" aria-labelledby="contents-title">
-            <div class="contents-heading">
-                <div>
-                    <p class="eyebrow">{% if current_user %}Ваш учебный маршрут{% else %}Маршрут обучения{% endif %}</p>
-                    <h2 id="contents-title">{% if current_user %}Мой курс{% else %}Содержание пособия{% endif %}</h2>
+        <div class="dashboard-columns">
+            <section class="syllabus" id="{% if current_user %}my-course{% else %}contents{% endif %}" aria-label="Содержание курса">
+                <div class="syllabus-head">
+                    <h2>{% if current_user %}Мой курс{% else %}Программа курса{% endif %}</h2>
+                    <label class="find">{{ icon('search',17) }}<input type="search" data-chapter-search placeholder="Найти раздел курса" aria-label="Найти раздел курса" aria-controls="chapter-list"></label>
                 </div>
-                <p class="contents-count"><span>{{ "%02d"|format(chapters|length) }}</span> разделов</p>
-            </div>
-
-            {% if current_user %}
-                <div class="my-course-card">
-                    <span class="course-card-mark" aria-hidden="true">Σ</span>
-                    <div>
-                        <p class="course-card-label">ИНТЕРАКТИВНОЕ УЧЕБНОЕ ПОСОБИЕ</p>
-                        <h3>{{ course.title }}</h3>
-                        <p>{{ course.description }}</p>
+                {% if current_user %}
+                    <div class="course-meter">
+                        <span>Ваш прогресс</span>
+                        <progress data-progress-bar value="{{ completed_chapters|length }}" max="{{ chapters|length or 1 }}"></progress>
+                        <span><strong data-progress-count>{{ completed_chapters|length }}</strong> из {{ chapters|length }}</span>
                     </div>
-                </div>
-                <h3 class="course-outline-title">Содержание курса</h3>
-                <div class="progress-summary">
-                    <span>Ваш прогресс</span>
-                    <progress data-progress-bar value="{{ completed_chapters|length }}" max="{{ chapters|length }}"></progress>
-                    <span><strong data-progress-count>{{ completed_chapters|length }}</strong> из {{ chapters|length }}</span>
-                </div>
-            {% else %}
-                <p class="progress-prompt">Войдите, чтобы отмечать пройденные разделы и сохранять прогресс.</p>
-            {% endif %}
-            {% if current_user %}
-                <p class="progress-prompt">Новые разделы открываются по очереди: после прохождения текущего становится доступен следующий.</p>
-            {% endif %}
-
-            <label class="chapter-search">
-                <span class="search-icon" aria-hidden="true">⌕</span>
-                <span class="visually-hidden">Поиск по названиям разделов</span>
-                <input
-                    type="search"
-                    data-chapter-search
-                    placeholder="Найти раздел курса"
-                    autocomplete="off"
-                    aria-controls="chapter-list"
-                >
-            </label>
-            <p class="search-results" data-search-results aria-live="polite" hidden></p>
-
-            <ol class="chapters" id="chapter-list">
-                {% for chapter in chapters %}
+                {% endif %}
+                <p class="find-result" data-search-results aria-live="polite" hidden></p>
+                {% set symbols = ['pulse','binary','logic','nodes','cpu','toggle','layers','data'] %}
+                <ol class="unit-list" id="chapter-list">
+                    {% for chapter in chapters %}
+                    {% set done = chapter.id in completed_chapters %}
+                    {% set restricted = current_user and chapter.id not in accessible_chapters %}
+                    {% set in_guide = chapter.position in handbook and chapter.title == handbook[chapter.position].title %}
                     <li class="chapter" data-chapter-title="{{ chapter.title|lower }}">
-                        <span class="number">{{ "%02d"|format(chapter.position) }}</span>
-                        {% if chapter.id in accessible_chapters %}
-                            <a class="chapter-link{% if chapter.id in completed_chapters %} is-complete{% endif %}" href="{{ url_for('course_chapter', chapter_id=chapter.id) }}">
-                                <span class="chapter-title">{{ chapter.title }}</span>
-                                <span class="chapter-state">{% if chapter.id in completed_chapters %}Пройдено{% else %}Начать{% endif %}</span>
-                            </a>
-                        {% else %}
-                            <span class="chapter-link is-locked" aria-disabled="true">
-                                <span class="chapter-title">{{ chapter.title }}</span>
-                                <span class="chapter-state"><span aria-hidden="true">▣</span> Закрыт</span>
+                        <a class="chapter-link{% if done %} is-complete{% elif restricted %} is-locked{% endif %}" href="{{ url_for('read_guide',number=chapter.position) if in_guide and (not current_user or restricted) else url_for('course_chapter',chapter_id=chapter.id) }}">
+                            <span class="unit-icon">{{ icon(symbols[(chapter.position-1)%8],28) }}</span>
+                            <span class="unit-info">
+                                <span class="unit-meta">Глава {{ '%02d'|format(chapter.position) }} <i></i> {{ icon('clock',14) }} {{ [1, (chapter.content.split()|length / 130)|round(0,'ceil')|int]|max }} мин</span>
+                                <span class="unit-title">{{ chapter.title }}</span>
                             </span>
-                        {% endif %}
+                            {% if done %}<span class="unit-state">{{ icon('check',16) }} Пройдено</span>
+                            {% elif restricted and in_guide %}<span class="unit-state">Читать</span>{% endif %}
+                            {{ icon('next') }}
+                        </a>
                     </li>
-                {% endfor %}
-            </ol>
-        </section>
-
-        <aside class="learning-note">
-            <span class="note-mark" aria-hidden="true">↗</span>
-            <p><strong>Как устроен маршрут</strong>Начните с представления информации в цифровой форме, затем переходите к логическим узлам и устройствам с памятью.</p>
-            <a href="#contents">Перейти к разделам <span aria-hidden="true">→</span></a>
-        </aside>
+                    {% else %}<li>В этом курсе пока нет опубликованных глав.</li>{% endfor %}
+                </ol>
+                <a class="catalog-link" href="/courses">Все курсы {{ icon('arrow',17) }}</a>
+            </section>
+            <aside class="labs-column" aria-label="Быстрая практика">
+                {% include "_gate.html" %}
+                <a class="sim-promo" href="/simulator">
+                    {{ icon('cpu',31) }}
+                    <span><strong>Симулятор процессора</strong><small>Выполните программу по тактам</small></span>
+                    {{ icon('arrow') }}
+                </a>
+                <a class="sim-promo" href="/exam">
+                    {{ icon('test',31) }}
+                    <span><strong>Итоговый тест</strong><small>Проверьте себя по всем восьми темам</small></span>
+                    {{ icon('arrow') }}
+                </a>
+                {% if not current_user %}
+                    <a class="guest-profile" href="/profile">{{ icon('user',18) }} Профиль и прогресс обучения {{ icon('next',16) }}</a>
+                {% endif %}
+            </aside>
+        </div>
     </main>
-
-    <footer class="site-footer">
-        <span>Схемотехника цифровых систем</span>
-        <span>Учебное пособие <span aria-hidden="true">·</span> Учитесь видеть логику</span>
-    </footer>
-    <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
+    <footer class="site-footer"><span>СхемаLab</span><span>{{ course.title }}</span></footer>
+    <script defer src="/static/auth.js"></script>
+    <script defer src="/static/gate.js"></script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+{% from "_navigation.html" import site_header, icon %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Итоговый тест — СхемаLab</title>
+    <link rel="icon" href="/static/mark.svg">
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="/static/platform.css">
+    <script defer src="/static/auth.js"></script>
+</head>
+<body>
+    {{ site_header('testing',current_user) }}
+    <main class="exam">
+        <a href="/testing" class="lesson-back">← Тестирование</a>
+        <section class="reader-sheet">
+            <header>
+                <p class="eyebrow">Итоговый тест · Самопроверка</p>
+                {% if results %}
+                    <h1>Верно {{ results|selectattr('correct')|list|length }} из {{ questions|length }}</h1>
+                    <p>Под каждым ответом есть разбор и ссылка на соответствующую главу.</p>
+                {% else %}
+                    <h1>Проверка по всему курсу</h1>
+                    <p>Выберите один ответ в каждом из восьми вопросов. Результат с объяснениями появится после отправки. Эта тренировка не влияет на оценки в профиле.</p>
+                {% endif %}
+            </header>
+            <form class="self-check" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                {% for prompt, options in questions %}
+                    {% set n = loop.index %}
+                    {% set result = results[loop.index0] if results else none %}
+                    <fieldset {% if result %}class="{{ 'right' if result.correct else 'wrong' }}"{% endif %}>
+                        <legend>{{ n }}. {{ prompt }}</legend>
+                        {% if result %}
+                            <p>Ваш ответ — {{ result.selected }}</p>
+                            <p class="feedback"><strong>{% if result.correct %}Верно.{% else %}Правильный ответ — {{ result.expected }}.{% endif %}</strong> {{ result.explanation }}</p>
+                            <a class="secondary-link" href="/guide/{{ n }}">Глава {{ n }}. {{ handbook[n].title }} →</a>
+                        {% else %}
+                            {% for option in options %}
+                                <label><input type="radio" name="q{{ n }}" value="{{ loop.index0 }}" required> {{ option }}</label>
+                            {% endfor %}
+                        {% endif %}
+                    </fieldset>
+                {% endfor %}
+                {% if results %}
+                    <a class="action action-accent" href="/exam">Пройти заново {{ icon('reset',16) }}</a>
+                {% else %}
+                    <button class="action action-accent" type="submit">Проверить ответы {{ icon('check',18) }}</button>
+                {% endif %}
+            </form>
+        </section>
+    </main>
+</body>
+</html>

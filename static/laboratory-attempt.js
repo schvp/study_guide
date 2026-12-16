@@ -2,6 +2,11 @@
     const token = document.querySelector('meta[name="csrf-token"]')?.content;
 
     async function completeLaboratoryAttempt(slug) {
+        const page = new URL(window.location.href);
+        if (page.searchParams.has("repeat")) {
+            page.searchParams.delete("repeat");
+            window.history.replaceState(null, "", page);
+        }
         const storageKey = `laboratory-attempt:${slug}`;
         const attemptId = window.sessionStorage.getItem(storageKey);
         if (!attemptId || !token) {

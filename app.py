@@ -8,10 +8,14 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import Flask, flash, g, jsonify, redirect, render_template, request, session, url_for
+from flask import (
+    Flask, abort, flash, g, jsonify, redirect, render_template, request, send_file,
+    session, url_for,
+)
 from werkzeug.security import check_password_hash, generate_password_hash
 from assessment_bank import seed_assessment_questions
 from course_content import load_course_materials
+import guide
 from laboratory_catalog import build_laboratory_catalog, get_laboratory_definition
 from library_content import load_library_materials
 from migrations import migrate_database
@@ -35,7 +39,7 @@ REGISTER_COUNTER_TARGET = (1, 0, 1, 1, 0, 1, 1, 0)
 MEMORY_LAB_ROM = ("1010", "0110", "1101", "0011")
 MEMORY_LAB_TARGET_ADDRESS = 2
 MEMORY_LAB_TARGET_WORD = "1101"
-COURSE_TITLE = "Схемотехника цифровых систем"
+COURSE_TITLE = guide.TITLE
 COURSE_DESCRIPTION = (
     "Пособие знакомит с принципами построения цифровых устройств "
     "и помогает увидеть связь между математической логикой и аппаратной реализацией."
@@ -146,10 +150,15 @@ def create_app(test_config=None):
         not in {"0", "false", "no"},
         SEED_DEMO_ADMIN=os.environ.get("SEED_DEMO_ADMIN", "1").lower()
         not in {"0", "false", "no"},
+        SHOW_SOLUTIONS=os.environ.get("SHOW_SOLUTIONS"),
         LIBRARY_MATERIALS_DIRECTORY=LIBRARY_MATERIALS_DIRECTORY,
     )
     if test_config:
         app.config.update(test_config)
+    if app.config["SHOW_SOLUTIONS"] is None:
+        app.config["SHOW_SOLUTIONS"] = app.debug or app.config["SEED_DEMO_USER"]
+    elif isinstance(app.config["SHOW_SOLUTIONS"], str):
+        app.config["SHOW_SOLUTIONS"] = app.config["SHOW_SOLUTIONS"].lower() in {"1", "true", "yes"}
 
     os.makedirs(app.instance_path, exist_ok=True)
 
@@ -192,6 +201,10 @@ def create_app(test_config=None):
             course_id = cursor.lastrowid
         else:
             course_id = course["id"]
+            database.execute(
+                "UPDATE courses SET title = ? WHERE id = ? AND title = ?",
+                (COURSE_TITLE, course_id, "Схемотехника цифровых систем"),
+            )
 
         chapter_count = database.execute(
             "SELECT COUNT(*) FROM chapters WHERE course_id = ?",
@@ -235,7 +248,7 @@ def create_app(test_config=None):
                     material["position"],
                 )
                 continue
-            if not content_chapter["content"]:
+            if not content_chapter["content"] or guide.is_previous_edition(content_chapter, material):
                 if content_chapter["title"] != material["title"]:
                     raise ValueError(
                         "Course material title does not match chapter "
@@ -453,6 +466,58 @@ def create_app(test_config=None):
         )
         return response
 
+    handbook = guide.public_guide()
+    app.jinja_env.globals.update(handbook=handbook, practice=guide.PRACTICE)
+    app.jinja_env.filters["blocks"] = lambda content: list(guide.blocks(content))
+
+    @app.get("/guide/<int:number>")
+    def read_guide(number):
+        # The public edition is bundled with the PDF. Never expose managed texts,
+        # unpublished revisions or account-only exercises via this endpoint.
+        if number not in handbook:
+            abort(404)
+        return render_template(
+            "reader.html",
+            chapter=handbook[number],
+            sources=guide.SOURCES,
+            current_user=current_user(),
+            csrf_token=session["csrf_token"],
+        )
+
+    @app.get("/guide.pdf")
+    def download_guide():
+        return send_file(
+            guide.PDF, mimetype="application/pdf", as_attachment=True, download_name=guide.PDF.name
+        )
+
+    @app.route("/exam", methods=["GET", "POST"])
+    def exam():
+        results = None
+        if request.method == "POST":
+            if not csrf_is_valid():
+                abort(400)
+            results = []
+            for n, (_, options, answer, explanation) in enumerate(guide.REVIEW, 1):
+                selected = request.form.get(f"q{n}")
+                if selected not in {str(i) for i in range(len(options))}:
+                    abort(400)
+                results.append(dict(
+                    selected=options[int(selected)],
+                    correct=int(selected) == answer,
+                    expected=options[answer], explanation=explanation,
+                ))
+        return render_template(
+            "exam.html", current_user=current_user(), csrf_token=session["csrf_token"],
+            questions=[(q, options) for q, options, _, _ in guide.REVIEW],
+            results=results,
+        )
+
+    @app.get("/simulator")
+    def simulator():
+        return render_template(
+            "simulator.html", current_user=current_user(), csrf_token=session["csrf_token"],
+        )
+
     @app.get("/")
     def home():
         user = current_user()
@@ -470,9 +535,10 @@ def create_app(test_config=None):
                 JOIN chapters ON chapters.id = progress.chapter_id
                 WHERE progress.user_id = ?
                     AND progress.completed = 1
+                    AND chapters.course_id = ?
                     AND chapters.status = 'published'
                 """,
-                (user["id"],),
+                (user["id"], course["id"]),
             ).fetchall()
             completed_chapters = {row["chapter_id"] for row in rows}
             for chapter in chapters:
@@ -485,6 +551,7 @@ def create_app(test_config=None):
 
         return render_template(
             "index.html",
+            resume=next((c for c in chapters if c["id"] not in completed_chapters), None),
             course=course,
             chapters=chapters,
             current_user=user,
@@ -2539,7 +2606,7 @@ def create_app(test_config=None):
             chapter_id=chapter_id,
             current_user=user,
             access_state="available",
-            completed=chapter_id in completed_chapters,
+            completed=chapter_id in completed_chapters and request.args.get("repeat") != "1",
             next_chapter_id=next_chapter["id"] if next_chapter else None,
             next_chapter_accessible=(
                 next_chapter is not None
@@ -4236,4 +4303,4 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()

@@ -1,30 +1,61 @@
-{% macro header_navigation(active_nav, current_user) -%}
-    <nav class="header-nav" aria-label="Основная навигация">
-        <a class="nav-link{% if active_nav == 'home' %} is-active{% endif %}" href="{{ url_for('home') }}"{% if active_nav == 'home' %} aria-current="page"{% endif %}>Главная</a>
-        <a class="nav-link{% if active_nav == 'learning' %} is-active{% endif %}" href="{{ url_for('course_catalog') }}"{% if active_nav == 'learning' %} aria-current="page"{% endif %}>Обучение</a>
-        <a class="nav-link{% if active_nav == 'library' %} is-active{% endif %}" href="{{ url_for('library') }}"{% if active_nav == 'library' %} aria-current="page"{% endif %}>Библиотека</a>
-        <a class="nav-link{% if active_nav == 'laboratory' %} is-active{% endif %}" href="{{ url_for('laboratory') }}"{% if active_nav == 'laboratory' %} aria-current="page"{% endif %}>Лаборатория</a>
-        <a class="nav-link{% if active_nav == 'testing' %} is-active{% endif %}" href="{{ url_for('testing') }}"{% if active_nav == 'testing' %} aria-current="page"{% endif %}>Тестирование</a>
-        <a class="nav-link{% if active_nav == 'profile' %} is-active{% endif %}" href="{{ url_for('profile') }}"{% if active_nav == 'profile' %} aria-current="page"{% endif %}>Профиль</a>
-    </nav>
+{% macro icon(name, size=20) -%}
+<svg class="ui-icon" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{% if name=='book' %}<path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/>
+{% elif name=='home' %}<path d="m3 10 9-8 9 8v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z"/>
+{% elif name=='flask' %}<path d="M9 3h6m-5 0v7L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M8 14h8"/>
+{% elif name=='test' %}<rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="white"/><path d="m9 13 2 2 4-4"/>
+{% elif name=='library' %}<path d="M4 4v16M8 4v16m4-13v13m3-16 5 15"/>
+{% elif name=='user' %}<circle cx="12" cy="8" r="4"/><path d="M4.5 21c0-8.5 15-8.5 15 0"/>
+{% elif name=='arrow' %}<path d="M4 12h16m-7-7 7 7-7 7"/>
+{% elif name=='download' %}<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+{% elif name=='search' %}<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+{% elif name=='clock' %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{% elif name=='next' %}<path d="m9 6 6 6-6 6"/>
+{% elif name=='check' %}<path d="m4 12 5 5L20 6"/>
+{% elif name=='pulse' %}<path d="M2 12h4V6h6v12h6v-6h4"/>
+{% elif name=='binary' %}<path d="M5 5l2-1v6M5 10h4m6 5 2-1v6m-2 0h4"/><rect x="14" y="4" width="5" height="6" rx="1.5"/><rect x="5" y="14" width="5" height="6" rx="1.5"/>
+{% elif name=='logic' %}<path d="M2 9h5m-5 6h5m11-3h4M7 5h4a7 7 0 1 1 0 14H7z"/>
+{% elif name=='nodes' %}<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/>
+{% elif name=='cpu' %}<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 5V2m6 3V2M9 22v-3m6 3v-3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/>
+{% elif name=='toggle' %}<rect x="2" y="6" width="20" height="12" rx="6"/><circle cx="15.5" cy="12" r="2.6"/>
+{% elif name=='data' %}<ellipse cx="12" cy="5.5" rx="8" ry="3.5"/><path d="M4 5.5v13c0 4.5 16 4.5 16 0v-13M4 12c0 4.5 16 4.5 16 0"/>
+{% elif name=='bolt' %}<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>
+{% elif name=='menu' %}<path d="M3 5h18M3 12h18M3 19h18"/>
+{% elif name=='out' %}<path d="M13 4H5v16h8M9 12h12l-4-4m4 4-4 4"/>
+{% elif name=='layers' %}<path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+{% elif name=='reset' %}<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>
+{% endif %}</svg>
 {%- endmacro %}
 
-{% macro side_navigation(active_nav, current_user) -%}
-    <aside class="sidebar">
-        <p class="sidebar-label">РАЗДЕЛЫ</p>
-        <nav class="sidebar-nav" aria-label="Разделы приложения">
-            <a class="side-link{% if active_nav == 'home' %} is-active{% endif %}" href="{{ url_for('home') }}"{% if active_nav == 'home' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">⌂</span>Главная</a>
-            <a class="side-link{% if active_nav == 'learning' %} is-active{% endif %}" href="{{ url_for('course_catalog') }}"{% if active_nav == 'learning' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">▤</span>Обучение</a>
-            <a class="side-link{% if active_nav == 'library' %} is-active{% endif %}" href="{{ url_for('library') }}"{% if active_nav == 'library' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">▥</span>Библиотека</a>
-            <a class="side-link{% if active_nav == 'laboratory' %} is-active{% endif %}" href="{{ url_for('laboratory') }}"{% if active_nav == 'laboratory' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">⌬</span>Лаборатория</a>
-            <a class="side-link{% if active_nav == 'testing' %} is-active{% endif %}" href="{{ url_for('testing') }}"{% if active_nav == 'testing' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">✓</span>Тестирование</a>
-            <a class="side-link{% if active_nav == 'profile' %} is-active{% endif %}" href="{{ url_for('profile') }}"{% if active_nav == 'profile' %} aria-current="page"{% endif %}><span class="side-icon" aria-hidden="true">◉</span>Профиль</a>
+{% macro site_header(active, user) -%}
+{% set links = [('home','home','Главная','home'),('learning','course_catalog','Обучение','book'),('laboratory','laboratory','Лаборатория','flask'),('testing','testing','Тестирование','test'),('library','library','Библиотека','library')] %}
+<header class="mast">
+    <div class="mast-inner">
+        <a class="wordmark" href="/" aria-label="СхемаLab — Главная"><img alt="" src="/static/mark.svg" width="37" height="37"><span>Схема<b>Lab</b></span></a>
+        <nav class="main-links" aria-label="Основная навигация">
+            {% for key, route, label, glyph in links %}
+                <a href="{{ url_for(route) }}" {% if active==key %}aria-current="page"{% endif %}>{{ icon(glyph,18) }}{{ label }}</a>
+            {% endfor %}
         </nav>
-        {% if current_user %}
-            <div class="sidebar-account">
-                <span class="sidebar-account-mark" aria-hidden="true">{{ current_user.username[0]|upper if current_user.username else current_user.email[0]|upper }}</span>
-                <span class="sidebar-account-name">{{ current_user.username or current_user.email }}</span>
-            </div>
-        {% endif %}
-    </aside>
+        <div class="account-tools">
+            {% if user %}
+                <a class="login-link" title="Профиль · {{ user.email }}" href="/profile">{{ icon("user",18) }}<span>{{ user.username or user.email }}</span></a>
+                <button class="sign-out" type="button" data-auth-logout aria-label="Выйти" title="Выйти">{{ icon("out",18) }}</button>
+            {% elif active=='home' and request.endpoint=='home' %}
+                <button class="login-link" type="button" data-auth-open>{{ icon('user',18) }}Войти</button>
+            {% else %}
+                <a class="login-link" href="{{ url_for('home',login='1') }}">{{ icon('user',18) }}Войти</a>
+            {% endif %}
+            <details class="compact-nav">
+                <summary aria-label="Разделы">{{ icon('menu',22) }}</summary>
+                <nav aria-label="Разделы приложения">
+                    {% for key, route, label, glyph in links + [('profile','profile','Профиль','user')] %}
+                    <a href="{{ url_for(route) }}" {% if active==key %}aria-current="page"{% endif %}>{{ icon(glyph,18) }}{{ label }}</a>
+                    {% endfor %}
+                    {% if user %}<button type="button" class="sign-out" data-auth-logout>{{ icon("out",18) }} Выйти</button>{% endif %}
+                </nav>
+            </details>
+        </div>
+    </div>
+</header>
 {%- endmacro %}

@@ -1,0 +1,42 @@
+{% from "_hints.html" import hint %}
+<section class="bench" aria-label="Интерактивная схема логического элемента">
+    <div class="bench-heading">{{ icon("bolt",24) }}<h2>Мини-лаборатория</h2></div>
+    <p>Меняйте входы и следите за выходом схемы.</p>
+    <div class="gate-options" role="group" aria-label="Выберите логический элемент">
+        {% for gate in ['AND','OR','XOR','NAND','NOR'] %}
+        <button type="button" data-gate="{{ gate }}" aria-pressed="{{ 'true' if gate=='XOR' else 'false' }}">{{ gate }}</button>
+        {% endfor %}
+    </div>
+    <div class="diagram">
+        <div class="gate-canvas">
+            <div class="in-switches">
+                <button aria-pressed="true" aria-label="Вход A" data-input="a">A<span>1</span></button>
+                <button aria-pressed="false" aria-label="Вход B" data-input="b">B<span>0</span></button>
+            </div>
+            <svg class="signal" viewBox="0 0 202 118" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path id="lineA" class="hot" d="M0 22h39q5 0 5 5v10q0 5 5 5h37"/>
+                <path id="lineB" d="M0 96h39q5 0 5-5V81q0-5 5-5h37"/>
+                <path id="lineY" class="hot" d="M140 59h62"/>
+                <g id="gate-symbol">
+                    <path id="gate-shape" d="M69 25Q113 23 142 59Q113 95 69 93Q92 59 69 25Z"/>
+                    <path id="exclusive" d="M61 25Q84 59 61 93"/>
+                    <circle id="inversion" cx="148" cy="59" r="6" visibility="hidden"/>
+                </g>
+                <text x="105" y="64" id="gate-name" text-anchor="middle" stroke="none">XOR</text>
+            </svg>
+            <div class="out-light"><output class="hot" id="gate-result" aria-live="polite" aria-label="Выход Y">1</output>Y</div>
+        </div>
+    </div>
+    <div class="gate-info">
+        <strong id="gate-description">Исключающее ИЛИ</strong>
+        <span id="gate-formula">Y = A ⊕ B</span>
+    </div>
+    {{ hint('', '', name='bench') }}
+    <details class="truth">
+        <summary>Таблица истинности {{ icon("next",16) }}</summary>
+        <table>
+            <thead><tr><th>A</th><th>B</th><th>Y</th></tr></thead>
+            <tbody>{% for a,b in [(0,0),(0,1),(1,0),(1,1)] %}<tr><td>{{ a }}</td><td>{{ b }}</td><td></td></tr>{% endfor %}</tbody>
+        </table>
+    </details>
+</section>

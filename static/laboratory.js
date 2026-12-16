@@ -38,7 +38,7 @@
                 `laboratory-attempt:${data.laboratory_slug}`,
                 String(data.attempt_id),
             );
-            window.location.assign(link.href);
+            window.location.assign(link.href + "#lab");
         } catch (error) {
             showLaunchError(card, error.message);
             link.removeAttribute("aria-disabled");
