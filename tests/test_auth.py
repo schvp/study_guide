@@ -2864,6 +2864,7 @@ class AuthenticationTests(unittest.TestCase):
                 (17,),
                 (18,),
                 (19,),
+                (20,),
             ],
         )
         with closing(sqlite3.connect(database_path)) as database:

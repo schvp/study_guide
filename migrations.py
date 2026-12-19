@@ -522,6 +522,27 @@ def _create_library_user_progress(database):
     )
 
 
+def _create_login_throttle_buckets(database):
+    database.execute(
+        """
+        CREATE TABLE login_throttle_buckets (
+            bucket_key TEXT PRIMARY KEY,
+            failure_count INTEGER NOT NULL DEFAULT 0
+                CHECK (failure_count >= 0),
+            window_started_at TEXT NOT NULL,
+            blocked_until TEXT,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+        """
+    )
+    database.execute(
+        """
+        CREATE INDEX idx_login_throttle_blocked_until
+        ON login_throttle_buckets(blocked_until)
+        """
+    )
+
+
 MIGRATIONS = (
     (1, "create_user_tables", _create_user_tables),
     (2, "add_username", _add_username),
@@ -542,6 +563,7 @@ MIGRATIONS = (
     (17, "add_laboratory_attempt_results", _add_laboratory_attempt_results),
     (18, "add_library_catalog_metadata", _add_library_catalog_metadata),
     (19, "create_library_user_progress", _create_library_user_progress),
+    (20, "create_login_throttle_buckets", _create_login_throttle_buckets),
 )
 
 

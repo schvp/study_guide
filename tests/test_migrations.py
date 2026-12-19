@@ -41,6 +41,7 @@ class DatabaseMigrationTests(unittest.TestCase):
                 (17, "add_laboratory_attempt_results"),
                 (18, "add_library_catalog_metadata"),
                 (19, "create_library_user_progress"),
+                (20, "create_login_throttle_buckets"),
             ],
         )
         user_columns = {
@@ -68,7 +69,7 @@ class DatabaseMigrationTests(unittest.TestCase):
             self.database.execute(
                 "SELECT COUNT(*) FROM schema_migrations"
             ).fetchone()[0],
-            19,
+            20,
         )
 
     def test_assessment_tables_store_questions_and_per_user_attempt_answers(self):
@@ -516,6 +517,28 @@ class DatabaseMigrationTests(unittest.TestCase):
             0,
         )
 
+    def test_login_throttle_buckets_reject_negative_failure_counts(self):
+        migrations.migrate_database(self.database)
+
+        columns = {
+            row[1]
+            for row in self.database.execute(
+                "PRAGMA table_info(login_throttle_buckets)"
+            )
+        }
+        self.assertTrue(
+            {"bucket_key", "failure_count", "window_started_at", "blocked_until"}
+            .issubset(columns)
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.database.execute(
+                """
+                INSERT INTO login_throttle_buckets (
+                    bucket_key, failure_count, window_started_at
+                ) VALUES ('identity:test', -1, CURRENT_TIMESTAMP)
+                """
+            )
+
     def test_progress_references_chapters_and_cascades_on_deletion(self):
         self.database.execute("PRAGMA foreign_keys = ON")
         migrations.migrate_database(self.database)
@@ -568,7 +591,7 @@ class DatabaseMigrationTests(unittest.TestCase):
         with patch.object(
             migrations,
             "MIGRATIONS",
-            migrations.MIGRATIONS + ((20, "failing_migration", fail_after_ddl),),
+            migrations.MIGRATIONS + ((21, "failing_migration", fail_after_ddl),),
         ):
             with self.assertRaisesRegex(RuntimeError, "migration failed"):
                 migrations.migrate_database(self.database)
@@ -582,7 +605,7 @@ class DatabaseMigrationTests(unittest.TestCase):
         self.assertIsNone(table)
         self.assertIsNone(
             self.database.execute(
-                "SELECT 1 FROM schema_migrations WHERE version = 20"
+                "SELECT 1 FROM schema_migrations WHERE version = 21"
             ).fetchone()
         )
 
